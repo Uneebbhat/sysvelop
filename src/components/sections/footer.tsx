@@ -2,6 +2,7 @@ import Link from "next/link";
 import { footer, nav, services, site } from "@/content/site";
 import { serviceHref, servicesInGroup } from "@/content/services";
 import { getHasWork } from "@/content/projects";
+import { workplacePolicy } from "@/content/workplace-policy";
 import { readServices } from "@/lib/content";
 import { Logo } from "@/components/shared/logo";
 import { SocialIcon } from "@/components/shared/social-icon";
@@ -91,9 +92,15 @@ export async function Footer() {
             </nav>
           </div>
 
-          <p className="mt-14 border-t border-border pt-6 text-sm text-muted-foreground">
-            © <CurrentYear /> {footer.copyright}
-          </p>
+          <div className="mt-14 flex flex-col gap-2 border-t border-border pt-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              © <CurrentYear /> {footer.copyright}
+            </p>
+            {/* Legal and policy links. Footer only: never added to nav.links. */}
+            <Link href="/workplace-policy" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
+              {workplacePolicy.footerLabel}
+            </Link>
+          </div>
         </div>
       </div>
 
