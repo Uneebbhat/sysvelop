@@ -16,9 +16,9 @@ test("footer link reaches the page", async ({ page }) => {
   await page.goto("/");
   await page.locator("footer").getByRole("link", { name: "Workplace policy" }).click();
   await expect(page).toHaveURL(new RegExp(`${path}$`));
-  // The page transition briefly keeps the old h1 in the DOM.
-  await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toHaveText("Workplace policy");
+  // Next keeps the previous route mounted under display:none, so count only the visible h1.
+  await expect(page.locator("h1:visible")).toHaveCount(1);
+  await expect(page.locator("h1:visible")).toHaveText("Workplace policy");
 });
 
 test("Start a project link goes to the contact form", async ({ page }) => {

@@ -36,7 +36,7 @@ export default function WorkplacePolicyPage() {
 
           <p className="border-t border-border pt-10 text-[17px] leading-[1.7] md:text-lg">
             {wp.closing.text}{" "}
-            <Link href={nav.cta.href} className="font-medium text-signal-text underline underline-offset-4">
+            <Link href={nav.cta.href} className="font-medium whitespace-nowrap text-signal-text underline underline-offset-4">
               {wp.closing.link}
             </Link>
           </p>
