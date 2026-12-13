@@ -1,0 +1,26 @@
+# Local development database only. Production uses Neon (task.md, Task 0).
+# Start: npm run db:up    Stop: npm run db:down    Data persists in the sysvelop-pg volume.
+# Local DATABASE_URL: postgresql://sysvelop:sysvelop@localhost:5433/sysvelop
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    container_name: sysvelop
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sysvelop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sysvelop}
+      POSTGRES_DB: ${POSTGRES_DB:-sysvelop}
+    # Localhost only, so the database is never reachable from the network. 5433 avoids a
+    # Postgres already installed on the machine.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - sysvelop-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  sysvelop-pg:

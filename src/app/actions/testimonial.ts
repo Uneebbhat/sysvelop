@@ -1,6 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { newId } from "@/lib/id";
 import { rateLimit } from "@/lib/rate-limit";
 import { submissionSchema, type SubmissionInput } from "@/lib/testimonial-schema";
 
@@ -18,8 +19,8 @@ export async function submitTestimonial(input: SubmissionInput): Promise<Submiss
 
     // Inserts only while the link is active.
     const saved = await db()`
-      insert into testimonials (source, name, role, company, quote)
-      select 'client', ${name}, ${role}, ${company}, ${quote}
+      insert into testimonials (id, source, name, role, company, quote)
+      select ${newId()}, 'client', ${name}, ${role}, ${company}, ${quote}
       from testimonial_link where token = ${token}
       returning id
     `;

@@ -21,6 +21,7 @@ import {
 } from "@/lib/content-schema";
 import { db } from "@/lib/db";
 import { jpegSize } from "@/lib/jpeg";
+import { ID_PATTERN, newId } from "@/lib/id";
 
 // Every export is a public POST endpoint: check the session first, then treat every argument
 // as untrusted. Logs carry event codes only.
@@ -37,10 +38,11 @@ const CONFLICT = {
 const invalidFields = (errors: FieldErrors) => ({ ok: false, message: "Fix the highlighted fields.", errors }) as const;
 
 const tables = { "case-studies": "case_studies", services: "services" } as const;
-const target = z.object({ kind: z.enum(contentKinds), id: z.uuid() });
+const recordId = z.string().regex(ID_PATTERN);
+const target = z.object({ kind: z.enum(contentKinds), id: recordId });
 // No id means create. An edit must say which version it was based on.
 const saveMeta = z.object({
-  id: z.uuid().nullable(),
+  id: recordId.nullable(),
   version: z.number().int().nonnegative(),
   published: z.boolean(),
 });
@@ -100,7 +102,7 @@ export async function saveCaseStudy(
             where id = ${id} returning id
           `
         : await tx<{ id: string }[]>`
-            insert into case_studies (data, published) values (${json}, ${published}) returning id
+            insert into case_studies (id, data, published) values (${newId()}, ${json}, ${published}) returning id
           `;
 
       if (next !== undefined) {
@@ -142,7 +144,7 @@ export async function saveService(meta: z.input<typeof saveMeta>, input: Service
           where id = ${id} and version = ${version} returning id
         `
       : await sql`
-          insert into services (slug, data, published) values (${slug}, ${sql.json(data)}, ${published})
+          insert into services (id, slug, data, published) values (${newId()}, ${slug}, ${sql.json(data)}, ${published})
           on conflict (slug) do nothing returning id
         `;
     if (!rows.length) return id ? CONFLICT : invalidFields({ slug: "Another service already uses this address." });

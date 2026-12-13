@@ -5,6 +5,18 @@ import { after } from "next/server";
 // Longer than a page takes to regenerate, including a Neon cold start.
 const SETTLE_MS = 5000;
 
+/**
+ * Call from a Route Handler after changing content the public site shows. updateTag only works in
+ * server actions, so this expires the tag outright, then once more after the response (see below).
+ */
+export function expireContentFromApi(tag: string) {
+  revalidateTag(tag, { expire: 0 });
+  after(async () => {
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    revalidateTag(tag, { expire: 0 });
+  });
+}
+
 /** Call from a server action after changing content the public site shows. */
 export function expireContent(tag: string) {
   updateTag(tag);

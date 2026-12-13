@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { countOpenEnquiries } from "@/lib/enquiries";
+import { countNewApplications } from "@/lib/careers";
 import { AppSidebar } from "@/components/admin/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,7 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
 async function Shell({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const open = await countOpenEnquiries();
+  const [open, newApplications] = await Promise.all([countOpenEnquiries(), countNewApplications()]);
 
   return (
     <SidebarProvider
@@ -28,7 +29,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" open={open} />
+      <AppSidebar variant="inset" open={open} newApplications={newApplications} />
       <SidebarInset className="min-w-0">{children}</SidebarInset>
     </SidebarProvider>
   );

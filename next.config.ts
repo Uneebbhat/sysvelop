@@ -11,7 +11,18 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Private invoice links (task.md, Task 2 §2.5): never sent on as a referrer, never indexed.
+      // Listed last, so these override the defaults above.
+      {
+        source: "/invoice/:token*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
   },
   cacheComponents: true,
   partialPrefetching: true,

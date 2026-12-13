@@ -3,6 +3,7 @@ import { footer, nav, services, site } from "@/content/site";
 import { serviceHref, servicesInGroup } from "@/content/services";
 import { getHasWork } from "@/content/projects";
 import { workplacePolicy } from "@/content/workplace-policy";
+import { careers } from "@/content/careers";
 import { readServices } from "@/lib/content";
 import { Logo } from "@/components/shared/logo";
 import { SocialIcon } from "@/components/shared/social-icon";
@@ -46,6 +47,9 @@ export async function Footer() {
                   {site.contactEmail}
                 </Link>
               ) : null}
+              <Link href={site.phone.href} className="text-base text-foreground hover:text-signal-text">
+                {site.phone.display}
+              </Link>
               {site.socials.length > 0 ? (
                 <ul className="mt-1 flex gap-2">
                   {site.socials.map((s) => (
@@ -97,9 +101,14 @@ export async function Footer() {
               © <CurrentYear /> {footer.copyright}
             </p>
             {/* Legal and policy links. Footer only: never added to nav.links. */}
-            <Link href="/workplace-policy" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
-              {workplacePolicy.footerLabel}
-            </Link>
+            <div className="flex gap-6">
+              <Link href="/careers" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
+                {careers.footerLabel}
+              </Link>
+              <Link href="/workplace-policy" className="inline-flex min-h-11 items-center transition-colors hover:text-foreground">
+                {workplacePolicy.footerLabel}
+              </Link>
+            </div>
           </div>
         </div>
       </div>

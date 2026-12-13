@@ -13,12 +13,15 @@ export function PageHero({
   title,
   tail = 0,
   intro,
+  cta = true,
 }: {
   crumbs: Crumb[];
   eyebrow: string;
   title: string;
   tail?: number;
   intro: string;
+  /** The "Start a project" button. Off on pages for candidates rather than clients. */
+  cta?: boolean;
 }) {
   return (
     <section aria-labelledby="page-heading" className="border-b border-border">
@@ -52,10 +55,12 @@ export function PageHero({
           </h1>
           <div style={{ "--d": "200ms" } as React.CSSProperties} className="rise flex flex-col items-start gap-8 lg:col-span-4">
             <p className="text-[17px] leading-[1.65] text-pretty text-muted-foreground md:text-lg">{intro}</p>
-            <Link href={nav.cta.href} className={buttonVariants({ size: "pill" })}>
-              {nav.cta.label}
-              <ArrowUpRight className="nudge size-4 text-[#9db1ff]" aria-hidden="true" />
-            </Link>
+            {cta ? (
+              <Link href={nav.cta.href} className={buttonVariants({ size: "pill" })}>
+                {nav.cta.label}
+                <ArrowUpRight className="nudge size-4 text-[#9db1ff]" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>

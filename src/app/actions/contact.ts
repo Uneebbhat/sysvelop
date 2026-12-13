@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { contactSchema, type ContactInput } from "@/lib/schema";
 import { db, purgeExpiredThrottled } from "@/lib/db";
+import { newId } from "@/lib/id";
 import { rateLimit } from "@/lib/rate-limit";
 
 export type ContactResult = { ok: true } | { ok: false };
@@ -25,8 +26,8 @@ export async function submitContact(input: ContactInput): Promise<ContactResult>
 
     // 4. Store. Enquiries are read in the admin dashboard; there is no email notification.
     await db()`
-      insert into enquiries (name, email, company, need, message)
-      values (${data.name}, ${data.email}, ${data.company}, ${data.need}, ${data.message})
+      insert into enquiries (id, name, email, company, need, message)
+      values (${newId()}, ${data.name}, ${data.email}, ${data.company}, ${data.need}, ${data.message})
     `;
 
     // 5. Apply the 12-month retention after the response is sent (at most hourly).

@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { expireContent } from "@/lib/content-cache";
 import { copyProblem } from "@/lib/content-schema";
 import { db } from "@/lib/db";
+import { ID_PATTERN, newId } from "@/lib/id";
 import { testimonialSchema, type TestimonialInput } from "@/lib/testimonial-schema";
 import { TESTIMONIALS_TAG } from "@/lib/testimonials";
 
@@ -20,7 +21,7 @@ function changed(): Result {
 
 export async function saveTestimonial(id: string | null, input: TestimonialInput): Promise<Result> {
   await requireAdmin();
-  const parsed = z.object({ id: z.uuid().nullable(), input: testimonialSchema }).safeParse({ id, input });
+  const parsed = z.object({ id: z.string().regex(ID_PATTERN).nullable(), input: testimonialSchema }).safeParse({ id, input });
   if (!parsed.success) return { ok: false };
   const { name, role, company, quote } = parsed.data.input;
   const problem = copyProblem(quote);
@@ -36,8 +37,8 @@ export async function saveTestimonial(id: string | null, input: TestimonialInput
           where id = ${parsed.data.id} and source = 'manual' returning id
         `
       : await sql`
-          insert into testimonials (source, name, role, company, quote)
-          values ('manual', ${name}, ${role}, ${company}, ${quote}) returning id
+          insert into testimonials (id, source, name, role, company, quote)
+          values (${newId()}, 'manual', ${name}, ${role}, ${company}, ${quote}) returning id
         `;
     if (!saved.length) return { ok: false };
   } catch {
@@ -50,7 +51,7 @@ export async function saveTestimonial(id: string | null, input: TestimonialInput
 /** Nothing a client sends is public until it is published here. */
 export async function setTestimonialPublished(id: string, published: boolean): Promise<Result> {
   await requireAdmin();
-  const parsed = z.object({ id: z.uuid(), published: z.boolean() }).safeParse({ id, published });
+  const parsed = z.object({ id: z.string().regex(ID_PATTERN), published: z.boolean() }).safeParse({ id, published });
   if (!parsed.success) return { ok: false };
   try {
     const sql = db();
@@ -74,7 +75,7 @@ export async function setTestimonialPublished(id: string, published: boolean): P
 
 export async function deleteTestimonial(id: string): Promise<Result> {
   await requireAdmin();
-  const parsed = z.uuid().safeParse(id);
+  const parsed = z.string().regex(ID_PATTERN).safeParse(id);
   if (!parsed.success) return { ok: false };
   try {
     await db()`delete from testimonials where id = ${parsed.data}`;

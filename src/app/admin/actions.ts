@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { ID_PATTERN } from "@/lib/id";
 import { auth, requireAdmin } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { enquiryStatuses } from "@/lib/schema";
@@ -20,10 +21,14 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   const fail = (error: string): LoginState => ({ error, email });
   if (!email || !password) return fail("Enter your email and password.");
 
-  // 5 attempts per 15 minutes per visitor. Better Auth's own limiter doesn't cover server-side
-  // calls like ours, so this is what stops password guessing.
+  // Two limits, because Better Auth's own limiter doesn't cover our server-side calls:
+  //  - per IP: 5 / 15 min (best-effort; the client IP can only be trusted behind our proxy).
+  //  - per account: 10 / 15 min, keyed on the email. An attacker rotating IPs still hammers one
+  //    account, so this is what actually stops password guessing (SECURITY-PENTEST, Finding 1).
   try {
-    if (!(await rateLimit("admin-login", 5, 900))) return fail("Too many attempts. Try again in a few minutes.");
+    const withinIpLimit = await rateLimit("admin-login", 5, 900);
+    const withinAccountLimit = await rateLimit("admin-login:acct", 10, 900, email.toLowerCase());
+    if (!withinIpLimit || !withinAccountLimit) return fail("Too many attempts. Try again in a few minutes.");
   } catch {
     console.error("admin: login_check_failed");
     return fail(UNAVAILABLE);
@@ -48,7 +53,7 @@ export async function logout() {
   redirect("/admin/login");
 }
 
-const id = z.uuid();
+const id = z.string().regex(ID_PATTERN);
 
 export async function setStatus(enquiryId: string, status: string) {
   await requireAdmin();

@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(6)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime  @db.Timestamptz(6)
+  user                  user      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model case_studies {
+  id           String   @id @default(cuid())
+  published    Boolean  @default(false)
+  position     Int      @default(autoincrement())
+  version      Int      @default(0)
+  updated_at   DateTime @default(now()) @db.Timestamptz(6)
+  data         Json
+  image        Bytes?
+  image_id     String?  @unique @db.Uuid
+  image_width  Int?
+  image_height Int?
+}
+
+model content_seeds {
+  key        String   @id
+  applied_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model enquiries {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  name       String
+  email      String
+  company    String   @default("")
+  need       String
+  message    String
+  status     String   @default("new")
+
+  @@index([created_at(sort: Desc)])
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model rate_limit_hits {
+  key    String
+  hit_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([key, hit_at], map: "rate_limit_hits_key_idx")
+  @@ignore
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model services {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  published  Boolean  @default(false)
+  position   Int      @default(autoincrement())
+  version    Int      @default(0)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+  data       Json
+}
+
+model session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime @db.Timestamptz(6)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @db.Timestamptz(6)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model testimonial_link {
+  id    Boolean @id @default(true)
+  token String
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model testimonials {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  source     String
+  name       String
+  role       String   @default("")
+  company    String   @default("")
+  quote      String
+  published  Boolean  @default(false)
+}
+
+model user {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @db.Timestamptz(6)
+  account       account[]
+  session       session[]
+}
+
+model verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([identifier])
+}
+
+// Careers (task.md, Task 1). Listings are written in /admin/careers; applications come from the
+// form on each role page.
+
+enum JobKind {
+  JOB
+  INTERNSHIP
+
+  @@map("job_kind")
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+
+  @@map("employment_type")
+}
+
+enum ApplicationStatus {
+  NEW
+  REVIEWED
+  SHORTLISTED
+  REJECTED
+
+  @@map("application_status")
+}
+
+model JobListing {
+  id               String           @id @default(cuid())
+  slug             String           @unique @db.VarChar(80)
+  title            String           @db.VarChar(120)
+  kind             JobKind
+  employmentType   EmploymentType   @map("employment_type")
+  location         String           @default("Remote") @db.VarChar(100)
+  summary          String
+  about            String
+  responsibilities String[]
+  requirements     String[]
+  niceToHave       String[]         @map("nice_to_have")
+  compensation     String           @default("") @db.VarChar(120)
+  // Last day applications are accepted. Null means open until unpublished.
+  closesAt         DateTime?        @map("closes_at") @db.Date
+  published        Boolean          @default(false)
+  position         Int              @default(autoincrement())
+  version          Int              @default(0)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  applications     JobApplication[]
+
+  @@index([published, position])
+  @@map("job_listings")
+}
+
+model JobApplication {
+  id           String            @id @default(cuid())
+  jobId        String            @map("job_id")
+  job          JobListing        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  fullName     String            @map("full_name") @db.VarChar(100)
+  email        String            @db.VarChar(254)
+  whatsapp     String            @db.VarChar(20)
+  location     String            @db.VarChar(100)
+  portfolioUrl String            @map("portfolio_url") @db.VarChar(300)
+  linkedinUrl  String            @map("linkedin_url") @db.VarChar(300)
+  githubUrl    String            @default("") @map("github_url") @db.VarChar(300)
+  coverLetter  String            @default("") @map("cover_letter")
+  availability String            @default("") @db.VarChar(100)
+  // PDF bytes, at most 4 MB (Vercel caps a request body at 4.5 MB). Omitted from every query by
+  // default (src/lib/prisma.ts); only the download endpoint selects it.
+  cv           Bytes
+  cvName       String            @map("cv_name") @db.VarChar(200)
+  cvSize       Int               @map("cv_size")
+  status       ApplicationStatus @default(NEW)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([jobId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("job_applications")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  VOID
+
+  @@map("invoice_status")
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+
+  @@map("discount_type")
+}
+
+// Money is stored in whole minor units (cents, pence, fils) as BigInt, never as floats.
+// Line items live in `items` (JSON): [{ description, quantity, unitPrice, discountPercent }],
+// where unitPrice is in minor units. Totals are never stored: src/lib/invoice-math.ts works
+// them out the same way everywhere.
+model Invoice {
+  id              String        @id @default(cuid())
+  number          String        @unique @db.VarChar(40)
+  status          InvoiceStatus @default(DRAFT)
+  currency        String        @db.Char(3)
+  issueDate       DateTime      @map("issue_date") @db.Date
+  dueDate         DateTime      @map("due_date") @db.Date
+  clientName      String        @map("client_name") @db.VarChar(120)
+  clientCompany   String        @default("") @map("client_company") @db.VarChar(120)
+  clientEmail     String        @default("") @map("client_email") @db.VarChar(254)
+  clientAddress   String        @default("") @map("client_address") @db.VarChar(500)
+  items           Json
+  discountType    DiscountType  @default(PERCENT) @map("discount_type")
+  // PERCENT: hundredths of a percent (1250 = 12.5%). FIXED: minor units.
+  discountValue   BigInt        @default(0) @map("discount_value")
+  taxLabel        String        @default("Tax") @map("tax_label") @db.VarChar(40)
+  // Hundredths of a percent.
+  taxRate         Int           @default(0) @map("tax_rate")
+  shipping        BigInt        @default(0)
+  amountPaid      BigInt        @default(0) @map("amount_paid")
+  notes           String        @default("")
+  paymentDetails  String        @default("") @map("payment_details")
+  // Null means the share link is off.
+  shareToken      String?       @unique @map("share_token") @db.VarChar(64)
+  version         Int           @default(0)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status])
+  @@index([issueDate])
+  @@map("invoices")
+}

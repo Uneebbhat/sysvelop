@@ -10,6 +10,9 @@ export const site = {
     "Sysvelop designs and builds websites, apps, and AI automation that help growing businesses look established, run efficiently, and get found.",
   // Supplied by the owner (PRD Open Decision #6). Hidden wherever it is used if left empty.
   contactEmail: "hello@sysvelop.com",
+  // Supplied by the owner (12 December 2026). Shown in the footer, the contact section, the
+  // JSON-LD and on invoices.
+  phone: { display: "+92 339 0115115", href: "tel:+923390115115", e164: "+923390115115" },
   // Supplied by the owner. Each renders as an icon link in the footer and as sameAs in JSON-LD.
   socials: [
     { name: "Instagram", href: "https://www.instagram.com/sysvelop/" },

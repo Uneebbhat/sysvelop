@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusinessIcon, ExternalLinkIcon, InboxIcon, LayersIcon, LogOutIcon, QuoteIcon } from "lucide-react";
+import { BriefcaseBusinessIcon, ExternalLinkIcon, FileUserIcon, InboxIcon, ReceiptTextIcon, LayersIcon, LogOutIcon, QuoteIcon, UsersIcon } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 import { site } from "@/content/site";
 import { LogoImage } from "@/components/shared/logo";
@@ -28,12 +28,17 @@ const contentLinks = [
   { href: "/admin/case-studies", label: "Case studies", icon: BriefcaseBusinessIcon },
   { href: "/admin/services", label: "Services", icon: LayersIcon },
   { href: "/admin/testimonials", label: "Testimonials", icon: QuoteIcon },
+  { href: "/admin/careers", label: "Careers", icon: UsersIcon },
+  { href: "/admin/invoices", label: "Invoices", icon: ReceiptTextIcon },
 ];
+
+const APPLICATIONS = "/admin/careers/applications";
 
 export function AppSidebar({
   open,
+  newApplications,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { open: number }) {
+}: React.ComponentProps<typeof Sidebar> & { open: number; newApplications: number }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   // The layout persists across pages, so the mobile drawer has to be closed by hand.
@@ -75,6 +80,17 @@ export function AppSidebar({
                     <SidebarMenuBadge>{open}</SidebarMenuBadge>
                   ) : null}
                 </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={pathname.startsWith(APPLICATIONS)}
+                    tooltip="Applications"
+                    render={<Link href={APPLICATIONS} onClick={close} aria-current={pathname.startsWith(APPLICATIONS) ? "page" : undefined} />}
+                  >
+                    <FileUserIcon />
+                    <span>Applications</span>
+                  </SidebarMenuButton>
+                  {newApplications > 0 ? <SidebarMenuBadge>{newApplications}</SidebarMenuBadge> : null}
+                </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -83,7 +99,8 @@ export function AppSidebar({
             <SidebarGroupContent>
               <SidebarMenu>
                 {contentLinks.map(({ href, label, icon: Icon }) => {
-                  const active = pathname.startsWith(href);
+                  // Applications live under /admin/careers but have their own entry above.
+                  const active = pathname.startsWith(href) && !pathname.startsWith(APPLICATIONS);
                   return (
                     <SidebarMenuItem key={href}>
                       <SidebarMenuButton

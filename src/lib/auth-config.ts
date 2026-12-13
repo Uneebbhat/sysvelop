@@ -6,7 +6,9 @@ import type { Pool } from "pg";
 import type { BetterAuthOptions } from "better-auth";
 
 export const SESSION_MAX_AGE = 60 * 60 * 8; // 8 hours, then sign in again
-export const MIN_PASSWORD_LENGTH = 12;
+// 16+ for the single admin account. Length is only checked when a password is set
+// (admin:create / admin:reset), not at sign-in, so existing passwords keep working.
+export const MIN_PASSWORD_LENGTH = 16;
 
 export function authOptions(pool: Pool) {
   return {

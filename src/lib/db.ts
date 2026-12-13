@@ -21,6 +21,10 @@ export const RETENTION = "12 months";
 export async function purgeExpired() {
   const sql = db();
   await sql`delete from enquiries where created_at < now() - ${RETENTION}::interval`;
+  // Applications (and their CVs) follow the same 12 months. Tolerates a database not yet migrated.
+  await sql`delete from job_applications where created_at < now() - ${RETENTION}::interval`.catch((e) => {
+    if (e?.code !== "42P01") throw e;
+  });
   await sql`delete from rate_limit_hits where hit_at < now() - interval '1 day'`;
   // Better Auth tables (created by npm run db:migrate).
   await sql`delete from "session" where "expiresAt" < now()`;

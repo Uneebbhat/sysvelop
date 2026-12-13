@@ -351,3 +351,39 @@ html:has(.menu-dialog[open]) {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Invoices (task.md, Task 2 §2.5): only the invoice prints, from the share page or the admin
+   editor. No page size is set, so A4 and Letter both fit. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  body * {
+    visibility: hidden;
+  }
+  /* The document loses its padding in print, so the stamp moves to the corner. */
+  .invoice-document .invoice-stamp {
+    top: 0;
+    right: 0;
+  }
+  .invoice-document,
+  .invoice-document * {
+    visibility: visible;
+  }
+  .invoice-document {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 0;
+    box-shadow: none;
+    border: 0;
+  }
+  .invoice-document tr,
+  .invoice-totals {
+    break-inside: avoid;
+  }
+}

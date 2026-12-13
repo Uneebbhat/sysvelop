@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDownIcon, ArrowUpIcon, ExternalLinkIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { deleteContent, moveContent, setPublished, type ContentResult } from "@/app/admin/content-actions";
 import type { ContentKind } from "@/lib/content-schema";
+import { callApi } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -29,15 +31,37 @@ export function ContentList({
   noun,
   description,
   sections,
+  api,
+  deleteWarning,
 }: {
-  kind: ContentKind;
+  kind: ContentKind | "careers";
   noun: string;
   description: string;
   sections: Section[];
+  /** Base URL of a REST resource (e.g. /api/admin/careers). Without it, the server actions are used. */
+  api?: string;
+  /** Added to the delete confirmation, for deletes that take other records with them. */
+  deleteWarning?: string;
 }) {
   const [pending, startTransition] = React.useTransition();
   const [deleting, setDeleting] = React.useState<Item | null>(null);
+  const router = useRouter();
   const base = `/admin/${kind}`;
+
+  // Each change goes to the API when there is one, otherwise to the matching server action.
+  async function viaApi(id: string, method: "PATCH" | "DELETE", body?: unknown): Promise<ContentResult> {
+    const result = await callApi(`${api}/${id}`, method, body);
+    if (!result.ok) return { ok: false, message: result.message };
+    router.refresh();
+    return { ok: true };
+  }
+  const ops = {
+    publish: (id: string, published: boolean) =>
+      api ? viaApi(id, "PATCH", { action: "publish", published }) : setPublished(kind as ContentKind, id, published),
+    move: (id: string, direction: "up" | "down") =>
+      api ? viaApi(id, "PATCH", { action: "move", direction }) : moveContent(kind as ContentKind, id, direction),
+    remove: (id: string) => (api ? viaApi(id, "DELETE") : deleteContent(kind as ContentKind, id)),
+  };
 
   // Pages are hidden, not unmounted, on navigation: don't come back to an open dialog.
   React.useLayoutEffect(() => () => setDeleting(null), []);
@@ -89,7 +113,7 @@ export function ContentList({
                       className="h-11 w-full sm:w-24 md:h-9"
                       aria-label={`${item.published ? "Unpublish" : "Publish"} ${item.name}`}
                       onClick={() =>
-                        run(() => setPublished(kind, item.id, !item.published), item.published ? "Unpublished" : "Published")
+                        run(() => ops.publish(item.id, !item.published), item.published ? "Unpublished" : "Published")
                       }
                     >
                       {item.published ? "Unpublish" : "Publish"}
@@ -101,7 +125,7 @@ export function ContentList({
                       className={iconButton}
                       aria-label={`Move ${item.name} up`}
                       aria-disabled={i === 0}
-                      onClick={() => i > 0 && run(() => moveContent(kind, item.id, "up"))}
+                      onClick={() => i > 0 && run(() => ops.move(item.id, "up"))}
                     >
                       <ArrowUpIcon />
                     </Button>
@@ -111,7 +135,7 @@ export function ContentList({
                       className={iconButton}
                       aria-label={`Move ${item.name} down`}
                       aria-disabled={i === items.length - 1}
-                      onClick={() => i < items.length - 1 && run(() => moveContent(kind, item.id, "down"))}
+                      onClick={() => i < items.length - 1 && run(() => ops.move(item.id, "down"))}
                     >
                       <ArrowDownIcon />
                     </Button>
@@ -159,7 +183,7 @@ export function ContentList({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this {noun}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleting ? `“${deleting.name}” will be permanently removed. To only hide it from the site, unpublish it instead.` : null}
+              {deleting ? `“${deleting.name}” will be permanently removed.${deleteWarning ? ` ${deleteWarning}` : ""} To only hide it from the site, unpublish it instead.` : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -167,7 +191,7 @@ export function ContentList({
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                if (deleting) run(() => deleteContent(kind, deleting.id), "Deleted");
+                if (deleting) run(() => ops.remove(deleting.id), "Deleted");
                 setDeleting(null);
               }}
             >

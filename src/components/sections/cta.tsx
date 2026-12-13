@@ -30,6 +30,9 @@ export function Cta() {
                 {site.contactEmail}
               </Link>
             ) : null}
+            <Link href={site.phone.href} className="text-lg font-medium text-foreground underline underline-offset-4">
+              {site.phone.display}
+            </Link>
           </Reveal>
           <Reveal delay={0.12} className="lg:col-span-7 lg:col-start-6">
             <h3 className="sr-only">{contactForm.heading}</h3>

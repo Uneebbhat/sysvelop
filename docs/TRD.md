@@ -58,7 +58,8 @@ src/
 public/
   brand/                  logo files
   reference/              design reference images (NEVER deployed, see §8)
-db/schema.sql             tables; applied by npm run db:migrate
+prisma/schema.prisma      tables (Prisma 7); migrations in prisma/migrations, applied by npm run db:migrate
+docker-compose.yml        local Postgres for development (Neon in production)
 docs/                     these documents
 ```
 
