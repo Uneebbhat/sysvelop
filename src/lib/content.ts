@@ -40,7 +40,11 @@ export async function readServices(): Promise<Service[]> {
   // Short life for the fallback, so a later migration is picked up without a redeploy.
   if (rows) cacheLife("hours");
   else cacheLife("minutes");
-  return rows ? rows.map((r) => ({ ...r.data, slug: r.slug })) : serviceList;
+  // Rows seeded before a field existed (e.g. the redesign's `related`) omit it; backfill missing
+  // keys from the static default by slug so a stale row degrades gracefully instead of crashing.
+  return rows
+    ? rows.map((r) => ({ ...serviceList.find((s) => s.slug === r.slug), ...r.data, slug: r.slug }))
+    : serviceList;
 }
 
 export async function readProjects(): Promise<Project[]> {
