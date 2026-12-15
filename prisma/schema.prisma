@@ -266,3 +266,94 @@ model Invoice {
   @@index([issueDate])
   @@map("invoices")
 }
+
+// Lead email campaigns (/admin/campaigns). Read and written with postgres.js
+// (src/lib/campaign/store.ts), so ids come from newId() and these models only drive migrations.
+
+enum CampaignStatus {
+  SENDING
+  PAUSED
+  CANCELLED
+  COMPLETED
+
+  @@map("campaign_status")
+}
+
+// SENDING is held only while one message is with the SMTP server.
+enum RecipientStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+
+  @@map("recipient_status")
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  name      String   @db.VarChar(80)
+  subject   String   @db.VarChar(200)
+  body      String
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("email_templates")
+}
+
+model Campaign {
+  id         String              @id @default(cuid())
+  // Made by the browser once per confirmation, so a double click can't create two campaigns.
+  requestKey String              @unique @map("request_key") @db.VarChar(64)
+  name       String              @db.VarChar(80)
+  subject    String              @db.VarChar(200)
+  body       String
+  status     CampaignStatus      @default(SENDING)
+  // Why it was paused.
+  note       String              @default("")
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  recipients CampaignRecipient[]
+
+  @@index([createdAt])
+  @@map("campaigns")
+}
+
+model CampaignRecipient {
+  id               String          @id @default(cuid())
+  campaignId       String          @map("campaign_id")
+  campaign         Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  position         Int
+  // Always lower case.
+  email            String          @db.VarChar(254)
+  name             String          @db.VarChar(100)
+  companyName      String          @map("company_name") @db.VarChar(120)
+  status           RecipientStatus @default(PENDING)
+  error            String          @default("")
+  attempts         Int             @default(0)
+  unsubscribeToken String          @unique @map("unsubscribe_token") @db.VarChar(64)
+  sentAt           DateTime?       @map("sent_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([campaignId, email])
+  @@index([status])
+  @@index([email])
+  @@index([sentAt])
+  @@map("campaign_recipients")
+}
+
+model Suppression {
+  email     String   @id @db.VarChar(254)
+  reason    String   @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("suppressions")
+}
+
+// One row: stops two workers sending at once and holds the throttle and error count.
+model MailState {
+  id          Boolean   @id @default(true)
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(6)
+  nextSendAt  DateTime? @map("next_send_at") @db.Timestamptz(6)
+  errors      Int       @default(0)
+
+  @@map("mail_state")
+}

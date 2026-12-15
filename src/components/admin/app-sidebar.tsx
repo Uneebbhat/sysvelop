@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusinessIcon, ExternalLinkIcon, FileUserIcon, InboxIcon, ReceiptTextIcon, LayersIcon, LogOutIcon, QuoteIcon, UsersIcon } from "lucide-react";
+import { BriefcaseBusinessIcon, ExternalLinkIcon, FileUserIcon, InboxIcon, ReceiptTextIcon, LayersIcon, LogOutIcon, MailIcon, QuoteIcon, UsersIcon } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 import { site } from "@/content/site";
 import { LogoImage } from "@/components/shared/logo";
@@ -90,6 +90,16 @@ export function AppSidebar({
                     <span>Applications</span>
                   </SidebarMenuButton>
                   {newApplications > 0 ? <SidebarMenuBadge>{newApplications}</SidebarMenuBadge> : null}
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={pathname.startsWith("/admin/campaigns")}
+                    tooltip="Email campaigns"
+                    render={<Link href="/admin/campaigns" onClick={close} aria-current={pathname.startsWith("/admin/campaigns") ? "page" : undefined} />}
+                  >
+                    <MailIcon />
+                    <span>Email campaigns</span>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>

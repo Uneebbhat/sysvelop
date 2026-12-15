@@ -25,6 +25,10 @@ export async function purgeExpired() {
   await sql`delete from job_applications where created_at < now() - ${RETENTION}::interval`.catch((e) => {
     if (e?.code !== "42P01") throw e;
   });
+  // Campaigns and their lead lists too. The do-not-email list is kept.
+  await sql`delete from campaigns where created_at < now() - ${RETENTION}::interval`.catch((e) => {
+    if (e?.code !== "42P01") throw e;
+  });
   await sql`delete from rate_limit_hits where hit_at < now() - interval '1 day'`;
   // Better Auth tables (created by npm run db:migrate).
   await sql`delete from "session" where "expiresAt" < now()`;
